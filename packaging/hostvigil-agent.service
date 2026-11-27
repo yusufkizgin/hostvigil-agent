@@ -1,0 +1,27 @@
+[Unit]
+Description=HostVigil agent
+Documentation=https://github.com/yusufkizgin/hostvigil-agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=hostvigil
+Group=hostvigil
+EnvironmentFile=/etc/hostvigil/agent.env
+ExecStart=/usr/bin/hostvigil-agent run
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=78
+
+# The agent must never starve the server it watches.
+CPUQuota=20%
+MemoryMax=128M
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

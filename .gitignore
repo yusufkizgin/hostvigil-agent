@@ -1,0 +1,6 @@
+/dist/
+/hostvigil-agent
+*.exe
+*.deb
+*.env
+.env*

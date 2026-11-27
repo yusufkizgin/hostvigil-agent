@@ -1,0 +1,25 @@
+name: hostvigil-agent
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: admin
+priority: optional
+maintainer: Yusuf Kızgın <noreply@github.com>
+description: Server-side agent for HostVigil monitoring.
+homepage: https://github.com/yusufkizgin/hostvigil-agent
+license: Apache-2.0
+contents:
+  - src: dist/hostvigil-agent-linux-${ARCH}
+    dst: /usr/bin/hostvigil-agent
+    file_info:
+      mode: 0755
+  - src: packaging/hostvigil-agent.service
+    dst: /usr/lib/systemd/system/hostvigil-agent.service
+  - src: packaging/agent.env.example
+    dst: /etc/hostvigil/agent.env
+    type: config|noreplace
+    file_info:
+      mode: 0640
+scripts:
+  postinstall: packaging/postinstall.sh
+  preremove: packaging/preremove.sh

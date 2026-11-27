@@ -1,0 +1,40 @@
+# hostvigil-agent
+
+Open source server-side agent for HostVigil, a monitoring system for servers,
+containers and databases.
+
+> **Status: pre-alpha.** The agent validates its configuration and runs as a service,
+> but it does not collect or send any data yet.
+
+## Install
+
+There are no releases yet. Debian packages are built and install-tested in CI.
+A public apt repository is planned.
+
+## Configure
+
+Edit `/etc/hostvigil/agent.env`, then:
+
+```sh
+sudo systemctl enable --now hostvigil-agent
+journalctl -u hostvigil-agent -f
+```
+
+| Variable | Required | Default |
+|---|---|---|
+| `HOSTVIGIL_SERVER_URL` | yes (https only) | |
+| `HOSTVIGIL_TOKEN` | yes | |
+| `HOSTVIGIL_INTERVAL` | no, minimum 5s | `10s` |
+
+## Develop
+
+```sh
+go test ./...
+go run ./cmd/hostvigil-agent version
+```
+
+See [docs/protocol.md](docs/protocol.md) for the draft protocol.
+
+## License
+
+[Apache-2.0](LICENSE)
