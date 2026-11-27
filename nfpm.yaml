@@ -11,6 +11,7 @@ license: Apache-2.0
 contents:
   - src: dist/hostvigil-agent-linux-${ARCH}
     dst: /usr/bin/hostvigil-agent
+    expand: true
     file_info:
       mode: 0755
   - src: packaging/hostvigil-agent.service
