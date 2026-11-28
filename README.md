@@ -11,8 +11,16 @@ and is not open source. The wire protocol between them is documented here.
 
 ## Install
 
-There are no releases yet. Debian packages are built and install-tested in CI.
-A public apt repository is planned.
+Debian and Ubuntu, amd64 or arm64. Download the package for your architecture and
+`SHA256SUMS` from the [releases page](https://github.com/yusufkizgin/hostvigil-agent/releases),
+then:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+sudo dpkg -i hostvigil-agent_*.deb
+```
+
+Installing does not start the service; configure it first. A public apt repository is planned.
 
 ## Configure
 

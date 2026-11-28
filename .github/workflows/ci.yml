@@ -22,20 +22,6 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - name: Build packages
-        env:
-          VERSION: 0.0.0
-        run: |
-          for arch in amd64 arm64; do
-            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
-              -ldflags "-s -w -X main.version=$VERSION" \
-              -o dist/hostvigil-agent-linux-$arch ./cmd/hostvigil-agent
-            ARCH=$arch go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.0 \
-              package --packager deb --target dist/
-          done
-      - name: Install, check and remove the package
-        run: |
-          sudo dpkg -i dist/hostvigil-agent_*_amd64.deb
-          hostvigil-agent version
-          test "$(stat -c '%a %U %G' /etc/hostvigil/agent.env)" = "640 root hostvigil"
-          systemd-analyze verify /usr/lib/systemd/system/hostvigil-agent.service
-          sudo dpkg -r hostvigil-agent
+        run: VERSION=0.0.0 sh scripts/build-packages.sh
+      - name: Smoke test
+        run: sudo sh scripts/smoke-test.sh
