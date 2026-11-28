@@ -3,6 +3,9 @@
 Open source server-side agent for HostVigil, a monitoring system for servers,
 containers and databases.
 
+This repository contains the agent only. The HostVigil server is a separate product
+and is not open source. The wire protocol between them is documented here.
+
 > **Status: pre-alpha.** The agent validates its configuration and runs as a service,
 > but it does not collect or send any data yet.
 
