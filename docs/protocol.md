@@ -1,6 +1,7 @@
 # Agent–server protocol, version 1 (draft)
 
-Status: proposal. Nothing here is implemented yet.
+Status: draft. The agent implements enrollment (section 4), heartbeat (section 5,
+without `probes`) and failure handling for them (section 10).
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -29,7 +30,9 @@ times and notification settings live only on the server.
 
 ## 3. Transport
 
-- HTTPS with certificate verification. There is no option to disable it.
+- HTTPS with certificate verification. There is no option to disable it. The only
+  exception is plain HTTP to a server on the same machine (loopback), for development.
+- Redirects are not followed.
 - Base path `/api/agent/v1`. JSON, UTF-8. Timestamps are RFC 3339 in UTC.
 - Request bodies are at most 1 MiB and MAY be gzip compressed.
 - Request timeout: 10 s, except the command long poll (35 s).
@@ -47,7 +50,9 @@ times and notification settings live only on the server.
 4. The agent stores both in `/var/lib/hostvigil/credentials` (mode 0600) and does
    not use the enrollment token again.
 
-`HOSTVIGIL_TOKEN` in the configuration is the enrollment token.
+`HOSTVIGIL_TOKEN` in the configuration is the enrollment token. Putting a new token
+there makes the agent enroll again. A stored credential is only ever sent to the
+server that issued it.
 
 ```json
 // POST /register   (Authorization: Bearer <enrollment token>)

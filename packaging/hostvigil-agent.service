@@ -9,6 +9,9 @@ Type=exec
 User=hostvigil
 Group=hostvigil
 EnvironmentFile=/etc/hostvigil/agent.env
+# /var/lib/hostvigil keeps the host credential.
+StateDirectory=hostvigil
+StateDirectoryMode=0700
 ExecStart=/usr/bin/hostvigil-agent run
 Restart=on-failure
 RestartSec=5

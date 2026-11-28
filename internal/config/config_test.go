@@ -11,52 +11,55 @@ func env(values map[string]string) func(string) string {
 
 func TestLoadDefaults(t *testing.T) {
 	cfg, err := Load(env(map[string]string{
-		"HOSTVIGIL_SERVER_URL": "https://monitor.example.com",
+		"HOSTVIGIL_SERVER_URL": "https://monitor.example.com/",
 		"HOSTVIGIL_TOKEN":      "test-token",
 	}))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if cfg.Interval != DefaultInterval {
-		t.Errorf("interval = %s, want %s", cfg.Interval, DefaultInterval)
+	if cfg.Interval != DefaultInterval || cfg.StateDir != DefaultStateDir {
+		t.Errorf("defaults = %s %s", cfg.Interval, cfg.StateDir)
+	}
+	if cfg.ServerURL.String() != "https://monitor.example.com" {
+		t.Errorf("url = %s", cfg.ServerURL)
 	}
 }
 
-func TestLoadCustomInterval(t *testing.T) {
+func TestLoadCustomValuesWithoutToken(t *testing.T) {
 	cfg, err := Load(env(map[string]string{
 		"HOSTVIGIL_SERVER_URL": "https://monitor.example.com",
-		"HOSTVIGIL_TOKEN":      "test-token",
 		"HOSTVIGIL_INTERVAL":   "30s",
+		"HOSTVIGIL_STATE_DIR":  "/tmp/state",
 	}))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if cfg.Interval != 30*time.Second {
-		t.Errorf("interval = %s, want 30s", cfg.Interval)
+	if cfg.Interval != 30*time.Second || cfg.StateDir != "/tmp/state" || cfg.Token != "" {
+		t.Errorf("cfg = %+v", cfg)
+	}
+}
+
+func TestLoadAllowsPlainHTTPOnlyOnLoopback(t *testing.T) {
+	for _, address := range []string{"http://127.0.0.1:8000", "http://localhost:8000", "http://[::1]:8000"} {
+		if _, err := Load(env(map[string]string{"HOSTVIGIL_SERVER_URL": address})); err != nil {
+			t.Errorf("%s: %v", address, err)
+		}
 	}
 }
 
 func TestLoadRejectsInvalidSettings(t *testing.T) {
-	valid := map[string]string{
-		"HOSTVIGIL_SERVER_URL": "https://monitor.example.com",
-		"HOSTVIGIL_TOKEN":      "test-token",
-	}
-	cases := map[string]struct{ key, value string }{
-		"missing url":        {"HOSTVIGIL_SERVER_URL", ""},
-		"plain http":         {"HOSTVIGIL_SERVER_URL", "http://monitor.example.com"},
-		"url without host":   {"HOSTVIGIL_SERVER_URL", "https://"},
-		"missing token":      {"HOSTVIGIL_TOKEN", ""},
-		"unparsable period":  {"HOSTVIGIL_INTERVAL", "soon"},
-		"period below limit": {"HOSTVIGIL_INTERVAL", "1s"},
+	cases := map[string]map[string]string{
+		"missing url":            {},
+		"plain http":             {"HOSTVIGIL_SERVER_URL": "http://monitor.example.com"},
+		"plain http private ip":  {"HOSTVIGIL_SERVER_URL": "http://10.0.0.5"},
+		"loopback look alike":    {"HOSTVIGIL_SERVER_URL": "http://localhost.example.com"},
+		"url without host":       {"HOSTVIGIL_SERVER_URL": "https://"},
+		"unparsable period":      {"HOSTVIGIL_SERVER_URL": "https://m.example.com", "HOSTVIGIL_INTERVAL": "soon"},
+		"period below the limit": {"HOSTVIGIL_SERVER_URL": "https://m.example.com", "HOSTVIGIL_INTERVAL": "1s"},
 	}
 
-	for name, tc := range cases {
+	for name, values := range cases {
 		t.Run(name, func(t *testing.T) {
-			values := map[string]string{}
-			for key, value := range valid {
-				values[key] = value
-			}
-			values[tc.key] = tc.value
 			if _, err := Load(env(values)); err == nil {
 				t.Fatal("expected an error")
 			}
