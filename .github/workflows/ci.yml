@@ -25,5 +25,7 @@ jobs:
         run: VERSION=0.0.0 sh scripts/build-packages.sh
       - name: Smoke test
         run: sudo sh scripts/smoke-test.sh
+      - name: Install apt-ftparchive
+        run: sudo apt-get update -q && sudo apt-get install -qy apt-utils
       - name: Apt repository test
         run: sudo sh scripts/test-apt-repo.sh

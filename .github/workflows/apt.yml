@@ -31,6 +31,8 @@ jobs:
             (cd "release-$tag" && sha256sum --check SHA256SUMS)
             cp "release-$tag"/*.deb debs/
           done
+      - name: Install apt-ftparchive
+        run: sudo apt-get update -q && sudo apt-get install -qy apt-utils
       - name: Build and sign the repository
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
