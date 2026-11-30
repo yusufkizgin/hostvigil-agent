@@ -17,6 +17,7 @@ import (
 	"github.com/yusufkizgin/hostvigil-agent/internal/agent"
 	"github.com/yusufkizgin/hostvigil-agent/internal/client"
 	"github.com/yusufkizgin/hostvigil-agent/internal/config"
+	"github.com/yusufkizgin/hostvigil-agent/internal/docker"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -25,9 +26,10 @@ var version = "dev"
 const usage = `usage: hostvigil-agent <command>
 
 commands:
-  run       enroll if needed and send heartbeats
-  check     validate the configuration and exit
-  version   print the version
+  run             enroll if needed, send heartbeats and report containers
+  docker-reader   write the container snapshot (needs access to Docker)
+  check           validate the configuration and exit
+  version         print the version
 `
 
 // 78 is EX_CONFIG; the systemd unit does not restart on it.
@@ -47,6 +49,8 @@ func main() {
 		fmt.Println("configuration is valid")
 	case "run":
 		run(load())
+	case "docker-reader":
+		readContainers()
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
@@ -93,6 +97,27 @@ func run(cfg config.Config) {
 		os.Exit(1)
 	}
 	slog.Info("agent stopped")
+}
+
+// readContainers runs apart from the agent so that only this process, which has
+// no network access and takes no input, can reach Docker.
+func readContainers() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	socket := valueOr(os.Getenv("HOSTVIGIL_DOCKER_SOCKET"), docker.DefaultSocket)
+	snapshot := valueOr(os.Getenv("HOSTVIGIL_DOCKER_SNAPSHOT"), docker.DefaultSnapshot)
+
+	slog.Info("docker reader started", "version", version, "snapshot", snapshot)
+	docker.Run(ctx, socket, snapshot)
+	slog.Info("docker reader stopped")
+}
+
+func valueOr(value, fallback string) string {
+	if value == "" {
+		return fallback
+	}
+	return value
 }
 
 // osName returns the distribution name, or the Go operating system name.

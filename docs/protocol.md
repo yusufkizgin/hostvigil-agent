@@ -1,7 +1,8 @@
 # Agent–server protocol, version 1 (draft)
 
 Status: draft. The agent implements enrollment (section 4), heartbeat (section 5,
-without `probes`) and failure handling for them (section 10).
+without `probes`), container discovery (section 7.1, without `databases`) and failure
+handling for enrollment and heartbeat (section 10).
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -10,8 +11,9 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 This protocol covers what the agent and the monitoring server say to each other:
 enrollment, liveness, discovery, database wait probes, snapshots and commands.
 
-It does **not** carry host, container or database metrics. Those are collected by
-existing exporters and shipped to the metrics store on their own channel.
+It does **not** carry metric history. Host and database metrics are collected by
+existing exporters and shipped to the metrics store on their own channel. Discovery
+carries only the latest CPU and memory use of each container.
 
 The agent reports facts. The server decides what is an alert. Thresholds, hold
 times and notification settings live only on the server.
@@ -114,16 +116,21 @@ duplicates after a retry.
 
 ### 7.1 Discovery — `POST /discovery`
 
-Sent after start, on change, and when commanded.
+Sent after start, then every 30 s while the container snapshot is fresh, and when
+commanded.
 
 ```json
 {
   "message_id": "m_...",
   "observed_at": "2026-01-01T12:00:00Z",
-  "containers": [{ "name": "shop-web", "image": "shop-web:42", "state": "running" }],
+  "containers": [{ "name": "shop-web", "image": "shop-web:42", "state": "running",
+                   "cpu_percent": 12.5, "memory_bytes": 2177000000 }],
   "databases": [{ "target": "db-main", "engine": "mariadb", "version": "10.11" }]
 }
 ```
+
+`cpu_percent` (share of the whole host, 0 to 100) and `memory_bytes` are optional.
+A Swarm service with several tasks is one entry, with the use of its tasks added up.
 
 Container environment variables, labels and command lines MUST NOT be sent; they
 often contain secrets.

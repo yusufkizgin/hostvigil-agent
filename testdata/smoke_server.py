@@ -10,7 +10,7 @@ CREDENTIAL = "smoke-credential"
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         bearer = self.headers.get("Authorization", "")
 
         if self.path == "/api/agent/v1/register" and bearer == f"Bearer {TOKEN}":
@@ -19,6 +19,11 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/agent/v1/heartbeat" and bearer == f"Bearer {CREDENTIAL}":
             self.reply({"server_time": datetime.now(timezone.utc).isoformat(), "config_version": 1})
             print("heartbeat", flush=True)
+        elif self.path == "/api/agent/v1/discovery" and bearer == f"Bearer {CREDENTIAL}":
+            self.send_response(204)
+            self.end_headers()
+            names = ",".join(item["name"] for item in json.loads(body)["containers"])
+            print(f"discovery {names}", flush=True)
         else:
             self.send_error(401)
 

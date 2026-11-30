@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/yusufkizgin/hostvigil-agent/internal/docker"
 )
 
 const (
@@ -23,6 +25,8 @@ type Config struct {
 	Token    string
 	Interval time.Duration
 	StateDir string
+	// DockerSnapshot is the file written by the optional Docker reader service.
+	DockerSnapshot string
 }
 
 // Load builds a Config using getenv, normally os.Getenv.
@@ -57,11 +61,17 @@ func Load(getenv func(string) string) (Config, error) {
 		stateDir = DefaultStateDir
 	}
 
+	snapshot := strings.TrimSpace(getenv("HOSTVIGIL_DOCKER_SNAPSHOT"))
+	if snapshot == "" {
+		snapshot = docker.DefaultSnapshot
+	}
+
 	return Config{
-		ServerURL: serverURL,
-		Token:     strings.TrimSpace(getenv("HOSTVIGIL_TOKEN")),
-		Interval:  interval,
-		StateDir:  stateDir,
+		DockerSnapshot: snapshot,
+		ServerURL:      serverURL,
+		Token:          strings.TrimSpace(getenv("HOSTVIGIL_TOKEN")),
+		Interval:       interval,
+		StateDir:       stateDir,
 	}, nil
 }
 

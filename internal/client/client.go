@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/yusufkizgin/hostvigil-agent/internal/docker"
 )
 
 const (
@@ -78,6 +80,18 @@ type HeartbeatReply struct {
 	ConfigVersion int       `json:"config_version"`
 }
 
+// Discovery lists what runs on the host.
+type Discovery struct {
+	MessageID  string             `json:"message_id"`
+	ObservedAt time.Time          `json:"observed_at"`
+	Containers []docker.Container `json:"containers"`
+}
+
+// SendDiscovery sends the container list. The server answers with no content.
+func (c *Client) SendDiscovery(ctx context.Context, credential string, discovery Discovery) error {
+	return c.post(ctx, "/discovery", credential, discovery, nil)
+}
+
 // Register exchanges a single use enrollment token for a host credential.
 func (c *Client) Register(ctx context.Context, token string, registration Registration) (Enrollment, error) {
 	var enrollment Enrollment
@@ -125,5 +139,8 @@ func (c *Client) post(ctx context.Context, path, bearer string, body, reply any)
 		return failure
 	}
 
+	if reply == nil {
+		return nil
+	}
 	return json.NewDecoder(io.LimitReader(response.Body, maxResponse)).Decode(reply)
 }

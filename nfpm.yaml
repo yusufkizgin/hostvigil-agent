@@ -16,6 +16,8 @@ contents:
       mode: 0755
   - src: packaging/hostvigil-agent.service
     dst: /usr/lib/systemd/system/hostvigil-agent.service
+  - src: packaging/hostvigil-docker.service
+    dst: /usr/lib/systemd/system/hostvigil-docker.service
   - src: packaging/agent.env.example
     dst: /etc/hostvigil/agent.env
     type: config|noreplace

@@ -1,4 +1,5 @@
-// Package agent enrolls the host and keeps telling the server that it is alive.
+// Package agent enrolls the host, keeps telling the server that it is alive and
+// reports the containers.
 package agent
 
 import (
@@ -30,7 +31,8 @@ type Agent struct {
 	Version string
 	Host    client.Registration
 
-	client *client.Client
+	client    *client.Client
+	discovery discovery
 }
 
 // Run blocks until ctx is cancelled. It returns an error only when the agent
@@ -73,6 +75,7 @@ func (a *Agent) Run(ctx context.Context) error {
 			}
 			failures = 0
 			connected = true
+			a.report(ctx, credentials.Credential, time.Now())
 			wait = a.Config.Interval
 		}
 

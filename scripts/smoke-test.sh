@@ -5,14 +5,14 @@ set -eu
 
 fail() {
     echo "smoke test failed: $1" >&2
-    journalctl -u hostvigil-agent --no-pager -n 50 >&2 || true
+    journalctl -u hostvigil-agent -u hostvigil-docker --no-pager -n 50 >&2 || true
     exit 1
 }
 
 log=$(mktemp)
 python3 testdata/smoke_server.py > "$log" &
 server=$!
-trap 'kill "$server" 2>/dev/null || true' EXIT
+trap 'kill "$server" 2>/dev/null || true; docker rm -f smoke-box >/dev/null 2>&1 || true' EXIT
 
 dpkg -i dist/hostvigil-agent_*_amd64.deb
 hostvigil-agent version
@@ -38,6 +38,18 @@ systemctl restart hostvigil-agent
 sleep 4
 test "$(grep -c register "$log")" = 1 || fail "registered again after a restart"
 
+# The Docker reader is optional: enabling it must make the containers show up.
+docker run -d --name smoke-box alpine sleep 300 >/dev/null
+systemd-analyze verify /usr/lib/systemd/system/hostvigil-docker.service
+systemctl enable --now hostvigil-docker
+sleep 50
+systemctl is-active --quiet hostvigil-docker || fail "docker reader is not running"
+grep -q '^discovery .*smoke-box' "$log" || fail "the container was not reported"
+test "$(stat -c '%a %U %G' /run/hostvigil-docker/containers.json)" = "640 hostvigil-docker hostvigil" || fail "snapshot permissions"
+if id -nG hostvigil | grep -qw docker; then fail "the agent user must not have Docker access"; fi
+docker rm -f smoke-box >/dev/null
+
 dpkg -r hostvigil-agent
+if systemctl is-active --quiet hostvigil-docker; then fail "docker reader still running after removal"; fi
 if systemctl is-active --quiet hostvigil-agent; then fail "service still running after removal"; fi
 echo "smoke test passed"
