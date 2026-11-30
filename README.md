@@ -17,7 +17,7 @@ Debian and Ubuntu, amd64 or arm64. Add the apt repository once, as root:
 curl -fsSL https://yusufkizgin.github.io/hostvigil-agent/key.gpg -o /usr/share/keyrings/hostvigil-agent.gpg
 echo "deb [signed-by=/usr/share/keyrings/hostvigil-agent.gpg] https://yusufkizgin.github.io/hostvigil-agent stable main" > /etc/apt/sources.list.d/hostvigil-agent.list
 apt update
-apt install hostvigil-agent
+NEEDRESTART_MODE=l apt install hostvigil-agent
 ```
 
 Installing does not start the service; configure it first.
@@ -25,10 +25,11 @@ Installing does not start the service; configure it first.
 To update later:
 
 ```sh
-apt update && apt install --only-upgrade hostvigil-agent
+apt update && NEEDRESTART_MODE=l apt install --only-upgrade hostvigil-agent
 ```
 
-An update restarts only the agent's own services. The packages are also attached to
+The package restarts only its own services. `NEEDRESTART_MODE=l` keeps `needrestart`, if
+installed, from restarting other services after the installation. The packages are also attached to
 each [release](https://github.com/yusufkizgin/hostvigil-agent/releases), with `SHA256SUMS`.
 
 ## Configure
