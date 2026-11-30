@@ -1,0 +1,46 @@
+name: apt repository
+
+# Rebuilds the apt repository on GitHub Pages from all published releases.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: apt-repository
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the released packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir debs
+          for tag in $(gh release list --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+            mkdir "release-$tag"
+            gh release download "$tag" --dir "release-$tag" --pattern '*.deb' --pattern SHA256SUMS
+            (cd "release-$tag" && sha256sum --check SHA256SUMS)
+            cp "release-$tag"/*.deb debs/
+          done
+      - name: Build and sign the repository
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          sh scripts/build-apt-repo.sh debs site
+          rm -rf "$GNUPGHOME"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

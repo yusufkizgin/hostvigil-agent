@@ -11,16 +11,25 @@ and is not open source. The wire protocol between them is documented here.
 
 ## Install
 
-Debian and Ubuntu, amd64 or arm64. Download the package for your architecture and
-`SHA256SUMS` from the [releases page](https://github.com/yusufkizgin/hostvigil-agent/releases),
-then:
+Debian and Ubuntu, amd64 or arm64. Add the apt repository once, as root:
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS
-sudo dpkg -i hostvigil-agent_*.deb
+curl -fsSL https://yusufkizgin.github.io/hostvigil-agent/key.gpg -o /usr/share/keyrings/hostvigil-agent.gpg
+echo "deb [signed-by=/usr/share/keyrings/hostvigil-agent.gpg] https://yusufkizgin.github.io/hostvigil-agent stable main" > /etc/apt/sources.list.d/hostvigil-agent.list
+apt update
+apt install hostvigil-agent
 ```
 
-Installing does not start the service; configure it first. A public apt repository is planned.
+Installing does not start the service; configure it first.
+
+To update later:
+
+```sh
+apt update && apt install --only-upgrade hostvigil-agent
+```
+
+An update restarts only the agent's own services. The packages are also attached to
+each [release](https://github.com/yusufkizgin/hostvigil-agent/releases), with `SHA256SUMS`.
 
 ## Configure
 

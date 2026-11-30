@@ -25,3 +25,5 @@ jobs:
         run: VERSION=0.0.0 sh scripts/build-packages.sh
       - name: Smoke test
         run: sudo sh scripts/smoke-test.sh
+      - name: Apt repository test
+        run: sudo sh scripts/test-apt-repo.sh
